@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DaGoat AI</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #10111a;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      padding: 20px;
+      background: #191b29;
+      font-size: 24px;
+      font-weight: bold;
+    }
+    main {
+      flex: 1;
+      max-width: 750px;
+      width: 90%;
+      margin: 30px auto;
+      display: flex;
+      flex-direction: column;
+    }
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+    .message {
+      background: #202334;
+      padding: 14px;
+      border-radius: 12px;
+      margin: 10px 0;
+      white-space: pre-wrap;
+    }
+    .user { background: #34365a; }
+    form { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      padding: 15px;
+      border-radius: 10px;
+      border: 0;
+      background: #242638;
+      color: white;
+    }
+    button {
+      padding: 15px 22px;
+      border: 0;
+      border-radius: 10px;
+      background: #7770ff;
+      color: white;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>DaGoat AI 🐐</header>
+  <main>
+    <div id="messages">
+      <div class="message">Hey! I'm DaGoat AI. What can I help you with?</div>
+    </div>
+    <form id="chat">
+      <input id="prompt" placeholder="Ask DaGoat anything..." required>
+      <button>Send</button>
+    </form>
+  </main>
+  <script>
+    const form = document.getElementById('chat');
+    const promptBox = document.getElementById('prompt');
+    const messages = document.getElementById('messages');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const prompt = promptBox.value.trim();
+      if (!prompt) return;
+
+      addMessage(prompt, 'user');
+      promptBox.value = '';
+
+      const loading = addMessage('Thinking...', '');
+      try {
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({message: prompt})
+        });
+        const data = await response.json();
+        loading.textContent = data.reply || data.response || data.error || 'No response received.';
+      } catch (error) {
+        loading.textContent = 'Could not connect to DaGoat AI. Please try again.';
+      }
+    });
+
+    function addMessage(text, type) {
+      const div = document.createElement('div');
+      div.className = 'message ' + type;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+      return div;
+    }
+  </script>
+</body>
+</html>
