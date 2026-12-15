@@ -1,0 +1,13 @@
+DaGoat AI deployment checklist
+
+[ ] Cloudflare account available (respect account age requirements)
+[ ] Node.js LTS installed on deployment computer (only needed to publish)
+[ ] Open terminal in this folder
+[ ] Run: npx wrangler login
+[ ] Run: npx wrangler deploy
+[ ] Confirm Worker AI binding named AI exists
+[ ] Open workers.dev URL
+[ ] Test a new chat and a follow-up question
+[ ] Stay on free plan; do not add billing or upgrade
+
+The website itself runs in the browser and does not need Node.js.

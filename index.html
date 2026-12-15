@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1120">
+<title>DaGoat AI</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<style>
+:root{color-scheme:dark;--bg:#0b1120;--panel:#111b2d;--panel2:#192941;--line:#2b3c55;--text:#edf3ff;--muted:#9aacc7;--blue:#568ce8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Segoe UI,Arial;height:100dvh}
+button,textarea{font:inherit}button{cursor:pointer;color:inherit}
+.app{height:100%;display:grid;grid-template-columns:270px 1fr;min-height:0}
+.sidebar{background:#0e1727;border-right:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:15px;min-height:0}
+.brand{font-size:20px;font-weight:800;display:flex;gap:10px;align-items:center}.logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#90bcff,#4778d1);display:grid;place-items:center;color:#071326}
+.new,.sidebtn{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:12px;text-align:left}.new{background:#20385d}
+.smallcap{font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}.history{overflow:auto;display:grid;gap:5px}.history button{border:0;background:transparent;text-align:left;padding:9px;border-radius:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.history button:hover{background:var(--panel2)}
+.bottom{margin-top:auto;display:grid;gap:8px}.status{font-size:12px;color:var(--muted);padding:10px;border:1px solid var(--line);border-radius:10px}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}.top{height:66px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px}.pill{border:1px solid var(--line);border-radius:99px;padding:6px 10px;color:#bfd2ef;font-size:12px}
+.content{flex:1;overflow:auto;padding:24px 16px}.welcome{max-width:760px;margin:9vh auto 0;text-align:center}.welcome h1{font-size:clamp(32px,5vw,48px);margin:0 0 8px}.muted{color:var(--muted)}.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:24px;text-align:left}.tile{border:1px solid var(--line);background:var(--panel);padding:13px;border-radius:13px}
+.messages{max-width:900px;margin:auto;display:grid;gap:22px}.msg{display:flex;gap:12px;align-items:flex-start}.avatar{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#243d64;color:#c7dcff;font-weight:800;flex:0 0 32px}.user .avatar{background:#334052;color:white}.bubble{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}.user .bubble{background:#172943;border:1px solid #2d4669;border-radius:14px;padding:11px 14px}.assistant .bubble{padding:3px 0;max-width:100%}.bubble pre{white-space:pre-wrap;overflow:auto;background:#070d17;padding:12px;border-radius:10px}
+.composer-wrap{padding:12px 16px 18px}.composer{max-width:900px;margin:auto;background:var(--panel);border:1px solid #344963;border-radius:18px;padding:10px}.composer textarea{width:100%;min-height:58px;max-height:180px;resize:vertical;background:transparent;border:0;outline:0;color:var(--text);padding:8px}.actions{display:flex;justify-content:space-between;align-items:center}.send{background:var(--blue);border:0;border-radius:10px;padding:10px 18px;font-weight:700}.send:disabled{opacity:.5}.hint{text-align:center;color:#8093af;font-size:11px;margin-top:8px}
+@media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{display:none}.top{height:58px;padding:0 14px}.content{padding:16px 12px}.welcome{margin-top:7vh}.tiles{grid-template-columns:1fr}.composer-wrap{padding:8px 10px 12px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand"><div class="logo">D</div>DaGoat AI</div>
+ <button class="new" id="newChat">＋ New chat</button>
+ <div class="smallcap">Your conversations</div><div class="history" id="history"></div>
+ <div class="bottom"><div class="status" id="status">Checking AI connection…</div>
+ <button class="sidebtn" id="clear">Clear local chat history</button></div>
+</aside>
+<main class="main">
+ <header class="top"><strong>DaGoat AI <span class="muted">/ Chat</span></strong><span class="pill" id="pill">Connecting</span></header>
+ <section class="content" id="content">
+  <div class="welcome" id="welcome"><h1>Meet <span style="color:#8db9ff">DaGoat AI</span></h1><p class="muted">A simple, all-purpose AI assistant.</p>
+   <div class="tiles"><div class="tile">💡 Explain something clearly</div><div class="tile">💻 Help write and debug code</div><div class="tile">✍️ Draft or improve writing</div><div class="tile">🧠 Work through a tricky question</div></div>
+  </div>
+  <div class="messages" id="messages"></div>
+ </section>
+ <div class="composer-wrap"><div class="composer"><textarea id="prompt" placeholder="Message DaGoat AI…" rows="2"></textarea><div class="actions"><span class="muted" style="font-size:11px">Please check important answers.</span><button class="send" id="send">Send ↑</button></div></div><div class="hint">Free-tier usage is limited. Chats are saved in this browser only.</div></div>
+</main></div>
+<script>
+const $=id=>document.getElementById(id);
+let chats=JSON.parse(localStorage.getItem("dagoat_chats_v2")||"[]"), active=null, busy=false;
+function save(){localStorage.setItem("dagoat_chats_v2",JSON.stringify(chats));renderHistory()}
+function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderHistory(){ $("history").innerHTML=""; chats.slice().reverse().forEach(c=>{let b=document.createElement("button");b.textContent=c.title;b.onclick=()=>openChat(c.id);$("history").append(b)})}
+function render(){const chat=chats.find(c=>c.id===active);$("welcome").style.display=chat&&chat.messages.length?"none":"block";$("messages").innerHTML="";if(!chat)return;chat.messages.forEach(m=>{let d=document.createElement("div");d.className="msg "+m.role;d.innerHTML=`<div class="avatar">${m.role==="user"?"YOU":"D"}</div><div class="bubble">${esc(m.content)}</div>`;$("messages").append(d)});$("content").scrollTop=$("content").scrollHeight}
+function openChat(id){active=id;render()}
+function newChat(){let c={id:crypto.randomUUID(),title:"New conversation",messages:[]};chats.push(c);active=c.id;save();render()}
+async function health(){try{let r=await fetch("/api/health");if(!r.ok)throw Error();let j=await r.json();$("pill").textContent="AI online";$("status").textContent="Connected · "+j.model}catch{$("pill").textContent="Setup needed";$("status").textContent="AI not connected · finish deployment setup"}}
+async function send(){if(busy)return;let text=$("prompt").value.trim();if(!text)return;if(!active)newChat();let c=chats.find(x=>x.id===active);c.messages.push({role:"user",content:text});if(c.messages.length===1)c.title=text.slice(0,36);$("prompt").value="";busy=true;$("send").disabled=true;render();let pending={role:"assistant",content:"Thinking…"};c.messages.push(pending);render();save();
+try{let payload=c.messages.filter(m=>m!==pending).slice(-12);let r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:payload})});let data=await r.json();if(!r.ok)throw Error(data.error||"Request failed");pending.content=data.reply||"I couldn't produce a reply. Please try again."}
+catch(e){pending.content="DaGoat couldn't reach its AI service. "+e.message+" Check that the Worker AI binding is enabled and try again."}
+finally{busy=false;$("send").disabled=false;save();render()}}
+$("send").onclick=send;$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});$("newChat").onclick=newChat;$("clear").onclick=()=>{if(confirm("Delete all chats saved in this browser?")){chats=[];active=null;save();render()}};renderHistory();health();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+</script>
+</body></html>

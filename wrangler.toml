@@ -1,0 +1,14 @@
+name = "dagoat-ai"
+main = "src/worker.js"
+compatibility_date = "2026-12-15"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[ai]
+binding = "AI"
+
+[vars]
+MODEL = "@cf/meta/llama-3.1-8b-instruct"
