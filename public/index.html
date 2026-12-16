@@ -260,7 +260,22 @@ function renderChats() {
       renderAll();
     });
 
-    item.append(open, remove);
+    const rename = document.createElement('button');
+rename.className = 'delete-chat';
+rename.textContent = '✏️';
+rename.title = 'Rename conversation';
+
+rename.addEventListener('click', () => {
+  const newName = prompt('Enter a new conversation name:', chat.title);
+
+  if (newName && newName.trim()) {
+    chat.title = newName.trim().slice(0, 50);
+    saveChats();
+    renderChats();
+  }
+});
+
+item.append(open, rename, remove);
     chatList.appendChild(item);
   });
 }
