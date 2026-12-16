@@ -47,8 +47,12 @@ export default {
         }
         return json({ reply });
       } catch (err) {
-        return json({ error: "AI service error. The free daily allowance may be used up, or the provider may be temporarily unavailable." }, 503);
-      }
+  console.error("AI ERROR:", err);
+  return json({
+    error: "AI service error",
+    detail: err?.message || String(err)
+  }, 503);
+}
     }
     if (url.pathname.startsWith("/api/")) return json({ error: "API route not found." }, 404);
     return env.ASSETS.fetch(request);
