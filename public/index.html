@@ -1,144 +1,355 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DaGoat AI</title>
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #10111a;
-      color: white;
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-    }
-    header {
-      padding: 20px;
-      background: #191b29;
-      font-size: 24px;
-      font-weight: bold;
-    }
-    main {
-      flex: 1;
-      max-width: 750px;
-      width: 90%;
-      margin: 30px auto;
-      display: flex;
-      flex-direction: column;
-    }
-    #messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px;
-    }
-    .message {
-      background: #202334;
-      padding: 14px;
-      border-radius: 12px;
-      margin: 10px 0;
-      white-space: pre-wrap;
-    }
-    .user { background: #34365a; }
-    form { display: flex; gap: 8px; }
-    input {
-      flex: 1;
-      padding: 15px;
-      border-radius: 10px;
-      border: 0;
-      background: #242638;
-      color: white;
-    }
-    button {
-      padding: 15px 22px;
-      border: 0;
-      border-radius: 10px;
-      background: #7770ff;
-      color: white;
-      cursor: pointer;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DaGoat AI</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #10111a;
+  color: white;
+  height: 100vh;
+  display: flex;
+}
+.sidebar {
+  width: 260px;
+  background: #191b29;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.logo { font-size: 25px; font-weight: bold; }
+.new-chat {
+  padding: 13px;
+  background: #7770ff;
+  color: white;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.chat-list { overflow-y: auto; flex: 1; }
+.chat-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+.chat-open {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  padding: 11px;
+  background: #242638;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.chat-open.active { background: #34365a; }
+.delete-chat {
+  background: transparent;
+  border: 0;
+  color: #aaa;
+  cursor: pointer;
+  padding: 9px;
+}
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  padding: 20px;
+  background: #191b29;
+  font-size: 23px;
+  font-weight: bold;
+}
+#messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 15px;
+  max-width: 950px;
+  width: 100%;
+  margin: auto;
+}
+.message {
+  background: #202334;
+  padding: 14px;
+  border-radius: 12px;
+  margin: 10px 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.user { background: #34365a; }
+form {
+  display: flex;
+  gap: 8px;
+  padding: 15px;
+  max-width: 950px;
+  width: 100%;
+  margin: auto;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 15px;
+  border-radius: 10px;
+  border: 0;
+  background: #242638;
+  color: white;
+}
+.send {
+  padding: 15px 22px;
+  border: 0;
+  border-radius: 10px;
+  background: #7770ff;
+  color: white;
+  cursor: pointer;
+}
+button:disabled { opacity: .6; cursor: wait; }
+@media(max-width:650px) {
+  .sidebar { width: 75px; padding: 10px 6px; }
+  .logo { font-size: 13px; }
+  .new-chat { font-size: 11px; padding: 10px 3px; }
+  .chat-open { font-size: 0; padding: 12px 5px; }
+  .chat-open::before { content: "💬"; font-size: 17px; }
+  .delete-chat { padding: 5px 2px; font-size: 11px; }
+  header { padding: 16px; font-size: 19px; }
+}
+</style>
 </head>
 <body>
+
+<aside class="sidebar">
+  <div class="logo">DaGoat 🐐</div>
+  <button class="new-chat" id="newChat">+ New chat</button>
+  <div class="chat-list" id="chatList"></div>
+</aside>
+
+<section class="main">
   <header>DaGoat AI 🐐</header>
-  <main>
-    <div id="messages">
-      <div class="message">Hey! I'm DaGoat AI. What can I help you with?</div>
-    </div>
-    <form id="chat">
-      <input id="prompt" placeholder="Ask DaGoat anything..." required>
-      <button>Send</button>
-    </form>
-  </main>
+  <div id="messages"></div>
+  <form id="chat">
+    <input id="prompt" placeholder="Ask DaGoat anything..." required>
+    <button class="send" id="sendButton">Send</button>
+  </form>
+</section>
 
 <script>
-  const form = document.getElementById('chat');
-  const promptBox = document.getElementById('prompt');
-  const messages = document.getElementById('messages');
+const form = document.getElementById('chat');
+const promptBox = document.getElementById('prompt');
+const messagesBox = document.getElementById('messages');
+const chatList = document.getElementById('chatList');
+const sendButton = document.getElementById('sendButton');
 
-  // Conversation memory
-  let conversation = [];
+const STORAGE_KEY = 'dagoat_saved_chats';
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
+function loadChats() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
 
-    const prompt = promptBox.value.trim();
-    if (!prompt) return;
+let chats = loadChats();
+let activeChatId = null;
 
-    addMessage(prompt, 'user');
+function saveChats() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
+    return true;
+  } catch {
+    alert('Could not save chats. Your browser storage may be full.');
+    return false;
+  }
+}
 
-    // Remember the user's message
-    conversation.push({
-      role: 'user',
-      content: prompt
-    });
+function makeChat() {
+  return {
+    id: crypto.randomUUID(),
+    title: 'New chat',
+    messages: [],
+    updated: Date.now()
+  };
+}
 
-    promptBox.value = '';
+function currentChat() {
+  return chats.find(c => c.id === activeChatId);
+}
 
-    const loading = addMessage('Thinking...', '');
+function startNewChat() {
+  const chat = makeChat();
+  chats.unshift(chat);
+  activeChatId = chat.id;
+  saveChats();
+  renderAll();
+  promptBox.focus();
+}
 
-    try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          messages: conversation
-        })
-      });
+function renderMessages() {
+  messagesBox.replaceChildren();
+  const chat = currentChat();
 
-      const data = await response.json();
+  if (!chat || chat.messages.length === 0) {
+    addMessage("Hey! I'm DaGoat AI. What can I help you with?", '');
+    return;
+  }
 
-      if (!response.ok || !data.reply) {
-        loading.textContent = data.detail || data.error || 'Something went wrong.';
-        return;
-      }
-
-      loading.textContent = data.reply;
-
-      // Remember DaGoat's response too
-      conversation.push({
-        role: 'assistant',
-        content: data.reply
-      });
-
-    } catch (error) {
-      loading.textContent =
-        'Could not connect to DaGoat AI. Please try again.';
-    }
+  chat.messages.forEach(message => {
+    addMessage(
+      message.content,
+      message.role === 'user' ? 'user' : ''
+    );
   });
 
-  function addMessage(text, type) {
-    const div = document.createElement('div');
-    div.className = 'message ' + type;
-    div.textContent = text;
-    messages.appendChild(div);
-    messages.scrollTop = messages.scrollHeight;
-    return div;
-  }
-</script>
+  messagesBox.scrollTop = messagesBox.scrollHeight;
+}
 
+function renderChats() {
+  chatList.replaceChildren();
+
+  chats.forEach(chat => {
+    const item = document.createElement('div');
+    item.className = 'chat-item';
+
+    const open = document.createElement('button');
+    open.className = 'chat-open' +
+      (chat.id === activeChatId ? ' active' : '');
+    open.textContent = chat.title;
+    open.title = chat.title;
+    open.addEventListener('click', () => {
+      activeChatId = chat.id;
+      renderAll();
+    });
+
+    const remove = document.createElement('button');
+    remove.className = 'delete-chat';
+    remove.textContent = '✕';
+    remove.title = 'Delete conversation';
+    remove.addEventListener('click', () => {
+      if (!confirm('Delete this conversation?')) return;
+
+      chats = chats.filter(c => c.id !== chat.id);
+
+      if (activeChatId === chat.id) {
+        activeChatId = null;
+      }
+
+      saveChats();
+
+      if (!activeChatId) {
+        const next = chats[0];
+        if (next) activeChatId = next.id;
+        else {
+          startNewChat();
+          return;
+        }
+      }
+
+      renderAll();
+    });
+
+    item.append(open, remove);
+    chatList.appendChild(item);
+  });
+}
+
+function renderAll() {
+  renderChats();
+  renderMessages();
+}
+
+function addMessage(text, type) {
+  const div = document.createElement('div');
+  div.className = 'message ' + type;
+  div.textContent = text;
+  messagesBox.appendChild(div);
+  messagesBox.scrollTop = messagesBox.scrollHeight;
+  return div;
+}
+
+document.getElementById('newChat').addEventListener('click', startNewChat);
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+
+  const prompt = promptBox.value.trim();
+  if (!prompt || sendButton.disabled) return;
+
+  let chat = currentChat();
+  if (!chat) {
+    startNewChat();
+    chat = currentChat();
+  }
+
+  chat.messages.push({ role: 'user', content: prompt });
+
+  if (chat.title === 'New chat') {
+    chat.title = prompt.slice(0, 35);
+  }
+
+  chat.updated = Date.now();
+  promptBox.value = '';
+  saveChats();
+  renderAll();
+
+  const loading = addMessage('Thinking...', '');
+  sendButton.disabled = true;
+
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: chat.messages
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.reply) {
+      loading.textContent = data.detail || data.error ||
+        'Something went wrong.';
+      return;
+    }
+
+    chat.messages.push({
+      role: 'assistant',
+      content: data.reply
+    });
+
+    chat.updated = Date.now();
+    saveChats();
+    renderAll();
+
+  } catch (error) {
+    loading.textContent = 'Could not connect to DaGoat AI. Please try again.';
+  } finally {
+    sendButton.disabled = false;
+  }
+});
+
+if (chats.length > 0) {
+  activeChatId = chats[0].id;
+} else {
+  const chat = makeChat();
+  chats.push(chat);
+  activeChatId = chat.id;
+  saveChats();
+}
+
+renderAll();
+</script>
 </body>
 </html>
