@@ -71,43 +71,74 @@
       <button>Send</button>
     </form>
   </main>
-  <script>
-    const form = document.getElementById('chat');
-    const promptBox = document.getElementById('prompt');
-    const messages = document.getElementById('messages');
 
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const prompt = promptBox.value.trim();
-      if (!prompt) return;
+<script>
+  const form = document.getElementById('chat');
+  const promptBox = document.getElementById('prompt');
+  const messages = document.getElementById('messages');
 
-      addMessage(prompt, 'user');
-      promptBox.value = '';
+  // Conversation memory
+  let conversation = [];
 
-      const loading = addMessage('Thinking...', '');
-      try {
-        const response = await fetch('/api/chat', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({
-            messages: [{ role: "user", content: prompt }]
-})
-        });
-        const data = await response.json();
-        loading.textContent = data.reply || data.response || data.error || 'No response received.';
-      } catch (error) {
-        loading.textContent = 'Could not connect to DaGoat AI. Please try again.';
-      }
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    const prompt = promptBox.value.trim();
+    if (!prompt) return;
+
+    addMessage(prompt, 'user');
+
+    // Remember the user's message
+    conversation.push({
+      role: 'user',
+      content: prompt
     });
 
-    function addMessage(text, type) {
-      const div = document.createElement('div');
-      div.className = 'message ' + type;
-      div.textContent = text;
-      messages.appendChild(div);
-      messages.scrollTop = messages.scrollHeight;
-      return div;
+    promptBox.value = '';
+
+    const loading = addMessage('Thinking...', '');
+
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          messages: conversation
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.reply) {
+        loading.textContent = data.detail || data.error || 'Something went wrong.';
+        return;
+      }
+
+      loading.textContent = data.reply;
+
+      // Remember DaGoat's response too
+      conversation.push({
+        role: 'assistant',
+        content: data.reply
+      });
+
+    } catch (error) {
+      loading.textContent =
+        'Could not connect to DaGoat AI. Please try again.';
     }
-  </script>
+  });
+
+  function addMessage(text, type) {
+    const div = document.createElement('div');
+    div.className = 'message ' + type;
+    div.textContent = text;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+    return div;
+  }
+</script>
+
 </body>
 </html>
