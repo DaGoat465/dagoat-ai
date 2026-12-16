@@ -1,4 +1,4 @@
-const DEFAULT_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const DEFAULT_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 const SYSTEM_PROMPT = `You are DaGoat AI, a helpful, honest, capable general-purpose assistant. Answer clearly and accurately. Show calculations carefully. If you are unsure, say so rather than inventing facts. Do not claim to browse the internet, create files, or perform actions unless the application actually provides that capability. Keep responses appropriate for a broad audience.`;
 
 function json(data, status=200) {
@@ -12,7 +12,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/health" && request.method === "GET") {
-      return json({ ok: true, model: env.MODEL || DEFAULT_MODEL });
+      return json({ ok: true, model: DEFAULT_MODEL });
     }
     if (url.pathname === "/api/chat" && request.method === "POST") {
       if (!env.AI) return json({ error: "Workers AI binding is missing. Add an AI binding named AI in Worker settings." }, 503);
@@ -36,7 +36,7 @@ export default {
         return json({ error: "The last message must be a user message." }, 400);
       }
       try {
-        const result = await env.AI.run(env.MODEL || DEFAULT_MODEL, {
+        const result = await env.AI.run(DEFAULT_MODEL, {
           messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
           max_tokens: 700,
           temperature: 0.6
