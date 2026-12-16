@@ -7,6 +7,38 @@
 <title>DaGoat AI</title>
 <style>
 * { box-sizing: border-box; }
+  body.light-mode {
+  background: #f4f5fb;
+  color: #171827;
+}
+
+body.light-mode .sidebar,
+body.light-mode header {
+  background: #ffffff;
+}
+
+body.light-mode .chat-open {
+  background: #e8e9f2;
+  color: #171827;
+}
+
+body.light-mode .chat-open.active {
+  background: #d4d5f5;
+}
+
+body.light-mode .message {
+  background: #e8e9f2;
+  color: #171827;
+}
+
+body.light-mode .message.user {
+  background: #d4d5f5;
+}
+
+body.light-mode input {
+  background: #e8e9f2;
+  color: #171827;
+}
 body {
   margin: 0;
   font-family: Arial, sans-serif;
@@ -132,6 +164,7 @@ button:disabled { opacity: .6; cursor: wait; }
 <aside class="sidebar">
   <div class="logo">DaGoat 🐐</div>
   <button class="new-chat" id="newChat">+ New chat</button>
+  <button id="themeToggle" class="new-chat">☀️ Light mode</button>
   <div class="chat-list" id="chatList"></div>
 </aside>
 
@@ -150,6 +183,23 @@ const promptBox = document.getElementById('prompt');
 const messagesBox = document.getElementById('messages');
 const chatList = document.getElementById('chatList');
 const sendButton = document.getElementById('sendButton');
+const themeToggle = document.getElementById('themeToggle');
+  const savedTheme = localStorage.getItem('dagoat_theme');
+
+if (savedTheme === 'light') {
+  document.body.classList.add('light-mode');
+  themeToggle.textContent = '🌙 Dark mode';
+}
+
+themeToggle.addEventListener('click', () => {
+  document.body.classList.toggle('light-mode');
+
+  const lightMode = document.body.classList.contains('light-mode');
+
+  themeToggle.textContent = lightMode ? '🌙 Dark mode' : '☀️ Light mode';
+
+  localStorage.setItem('dagoat_theme', lightMode ? 'light' : 'dark');
+});
 
 const STORAGE_KEY = 'dagoat_saved_chats';
 
