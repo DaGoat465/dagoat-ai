@@ -25,6 +25,59 @@ export default {
     if (url.pathname === "/api/health" && request.method === "GET") {
       return json({ ok: true, model: DEFAULT_MODEL });
     }
+    
+    if (url.pathname === "/api/image" && request.method === "POST") {
+      if (!env.AI) {
+        return json({ error: "Workers AI binding is missing." }, 503);
+      }
+
+      let body;
+
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "Invalid JSON request." }, 400);
+      }
+
+      const prompt = typeof body?.prompt === "string"
+        ? body.prompt.trim()
+        : "";
+
+      if (!prompt) {
+        return json({ error: "Please describe the image you want." }, 400);
+      }
+
+      if (prompt.length > 1800) {
+        return json({ error: "Please keep your prompt under 1800 characters." }, 400);
+      }
+
+      try {
+        const result = await env.AI.run(
+          "@cf/black-forest-labs/flux-1-schnell",
+          {
+            prompt,
+            steps: 8
+          }
+        );
+
+        if (!result?.image) {
+          return json({ error: "No image was returned. Please try again." }, 502);
+        }
+
+        return json({
+          success: true,
+          image: `data:image/jpeg;base64,${result.image}`,
+          prompt
+        });
+
+      } catch (err) {
+        console.error("IMAGE GENERATION ERROR:", err);
+        return json({
+          error: "Image generation failed. Please try again."
+        }, 503);
+      }
+    }
+
     if (url.pathname === "/api/chat" && request.method === "POST") {
       if (!env.AI) return json({ error: "Workers AI binding is missing. Add an AI binding named AI in Worker settings." }, 503);
       let body;
