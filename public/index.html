@@ -267,6 +267,14 @@ body.light-mode .studio-description {
     id="imagePrompt"
     placeholder="Describe the image you want to create..."
   ></textarea>
+    <select id="imageStyle">
+  <option value="realistic">📸 Realistic</option>
+  <option value="cartoon">🎨 Cartoon</option>
+  <option value="anime">🌸 Anime</option>
+  <option value="3D render">🧊 3D Render</option>
+  <option value="watercolor painting">🖌️ Watercolor</option>
+  <option value="pixel art">👾 Pixel Art</option>
+</select>
 
   <button class="studio-generate" id="generateImage">
     ✨ Generate Image
@@ -495,7 +503,10 @@ generateImage.addEventListener('click', async () => {
     const response = await fetch('/api/image', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt })
+     body: JSON.stringify({
+  prompt: prompt + ", " + document.getElementById('imageStyle').value + " style"
+})
+    
     });
 
     const data = await response.json();
