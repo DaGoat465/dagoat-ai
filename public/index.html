@@ -148,6 +148,89 @@ input {
   cursor: pointer;
 }
 button:disabled { opacity: .6; cursor: wait; }
+  /* IMAGE STUDIO */
+
+.studio {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 25px;
+  width: 100%;
+  max-width: 950px;
+  margin: 0 auto;
+}
+
+.studio.active {
+  display: flex;
+}
+
+.studio h2 {
+  margin-bottom: 8px;
+}
+
+.studio-description {
+  color: #aaa;
+  margin-bottom: 22px;
+}
+
+.studio textarea,
+.studio select {
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #242638;
+  color: white;
+  font: inherit;
+}
+
+.studio textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.studio-generate {
+  padding: 15px;
+  border: 0;
+  border-radius: 10px;
+  background: #7770ff;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.studio-result {
+  margin-top: 25px;
+  text-align: center;
+}
+
+.studio-result img {
+  max-width: 100%;
+  max-height: 600px;
+  border-radius: 14px;
+}
+
+.studio-download {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 12px 20px;
+  border-radius: 9px;
+  background: #7770ff;
+  color: white;
+  text-decoration: none;
+}
+
+body.light-mode .studio textarea,
+body.light-mode .studio select {
+  background: #e8e9f2;
+  color: #171827;
+}
+
+body.light-mode .studio-description {
+  color: #555;
+}
 @media(max-width:650px) {
   .sidebar { width: 75px; padding: 10px 6px; }
   .logo { font-size: 13px; }
@@ -165,11 +248,34 @@ button:disabled { opacity: .6; cursor: wait; }
   <div class="logo">DaGoat 🐐</div>
   <button class="new-chat" id="newChat">+ New chat</button>
   <button id="themeToggle" class="new-chat">☀️ Light mode</button>
+  <button id="imageStudioButton" class="new-chat">
+  🖼️ Image Studio
+</button>
   <div class="chat-list" id="chatList"></div>
 </aside>
 
 <section class="main">
   <header>DaGoat AI 🐐</header>
+  <div class="studio" id="imageStudio">
+  <h2>🖼️ DaGoat AI Image Studio</h2>
+
+  <p class="studio-description">
+    Turn your imagination into images with AI.
+  </p>
+
+  <textarea
+    id="imagePrompt"
+    placeholder="Describe the image you want to create..."
+  ></textarea>
+
+  <button class="studio-generate" id="generateImage">
+    ✨ Generate Image
+  </button>
+
+  <div id="imageStatus"></div>
+
+  <div class="studio-result" id="imageResult"></div>
+</div>
   <div id="messages"></div>
   <form id="chat">
     <input id="prompt" placeholder="Ask DaGoat anything..." required>
@@ -279,9 +385,10 @@ function renderChats() {
     open.textContent = chat.title;
     open.title = chat.title;
     open.addEventListener('click', () => {
-      activeChatId = chat.id;
-      renderAll();
-    });
+  showChat();
+  activeChatId = chat.id;
+  renderAll();
+});
 
     const remove = document.createElement('button');
     remove.className = 'delete-chat';
@@ -344,7 +451,80 @@ function addMessage(text, type) {
   return div;
 }
 
-document.getElementById('newChat').addEventListener('click', startNewChat);
+
+const imageStudioButton = document.getElementById('imageStudioButton');
+const imageStudio = document.getElementById('imageStudio');
+const imagePrompt = document.getElementById('imagePrompt');
+const generateImage = document.getElementById('generateImage');
+const imageStatus = document.getElementById('imageStatus');
+const imageResult = document.getElementById('imageResult');
+
+function showChat() {
+  imageStudio.classList.remove('active');
+  messagesBox.style.display = 'block';
+  form.style.display = 'flex';
+}
+
+function showImageStudio() {
+  imageStudio.classList.add('active');
+  messagesBox.style.display = 'none';
+  form.style.display = 'none';
+}
+
+document.getElementById('newChat').addEventListener('click', () => {
+  showChat();
+  startNewChat();
+});
+
+imageStudioButton.addEventListener('click', showImageStudio);
+
+generateImage.addEventListener('click', async () => {
+  const prompt = imagePrompt.value.trim();
+
+  if (!prompt || generateImage.disabled) {
+    imageStatus.textContent = 'Please describe your image first.';
+    return;
+  }
+
+  generateImage.disabled = true;
+  generateImage.textContent = '⏳ Generating...';
+  imageStatus.textContent = 'Creating your image. Please wait...';
+  imageResult.replaceChildren();
+
+  try {
+    const response = await fetch('/api/image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success || !data.image) {
+      throw new Error(data.error || 'Image generation failed.');
+    }
+
+    const img = document.createElement('img');
+    img.src = data.image;
+    img.alt = prompt;
+
+    const download = document.createElement('a');
+    download.href = data.image;
+    download.download = 'dagoat-ai-image.jpg';
+    download.className = 'studio-download';
+    download.textContent = '⬇️ Download Image';
+
+    imageResult.append(img, document.createElement('br'), download);
+    imageStatus.textContent = '✅ Your image is ready!';
+
+  } catch (error) {
+    imageStatus.textContent = error.message || 'Something went wrong.';
+  } finally {
+    generateImage.disabled = false;
+    generateImage.textContent = '✨ Generate Image';
+  }
+});
+
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
